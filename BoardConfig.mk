@@ -52,7 +52,7 @@ BOARD_RAMDISK_OFFSET := 0x51b00000
 BOARD_KERNEL_TAGS_OFFSET := 0x47880000
 BOARD_DTB_OFFSET := 0x47880000
 
-BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 buildvariant=user selinux=1 enforcing=0
+BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 buildvariant=user security=selinux selinux=1 enforcing=0 androidboot.selinux=permissive
 BOARD_MKBOOTIMG_ARGS += --kernel_offset $(BOARD_KERNEL_OFFSET)
 BOARD_MKBOOTIMG_ARGS += --ramdisk_offset $(BOARD_RAMDISK_OFFSET)
 BOARD_MKBOOTIMG_ARGS += --tags_offset $(BOARD_KERNEL_TAGS_OFFSET)
