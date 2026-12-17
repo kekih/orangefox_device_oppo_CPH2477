@@ -1,0 +1,14 @@
+# Mount point       FS      Device                                  Flags
+/boot               emmc    /dev/block/by-name/boot                 flags=slotselect
+/dtbo               emmc    /dev/block/by-name/dtbo                 flags=backup=1;display="DTBO";slotselect;flashimg=1
+/vbmeta             emmc    /dev/block/by-name/vbmeta               flags=backup=1;display="VBMeta";slotselect;flashimg=1
+/vbmeta_system      emmc    /dev/block/by-name/vbmeta_system        flags=backup=1;display="VBMeta System";slotselect;flashimg=1
+/vbmeta_vendor      emmc    /dev/block/by-name/vbmeta_vendor        flags=backup=1;display="VBMeta Vendor";slotselect;flashimg=1
+/metadata           ext4    /dev/block/by-name/md_udc               flags=display="Metadata"
+/nvram              emmc    /dev/block/by-name/nvram                flags=backup=1;display="NVRAM"
+/nvdata             ext4    /dev/block/by-name/nvdata               flags=backup=1;display="NVData";subpartitionof=/nvram
+/nvcfg              ext4    /dev/block/by-name/nvcfg                flags=backup=1;display="NVCfg";subpartitionof=/nvram
+/proinfo            emmc    /dev/block/by-name/proinfo              flags=backup=1;display="Proinfo";subpartitionof=/nvram
+/persist            emmc    /dev/block/by-name/persist              flags=backup=1;display="Persist"
+/external_sd        vfat    /dev/block/mmcblk1p1    /dev/block/mmcblk1  flags=display="MicroSD";storage;wipeingui;removable
+/usb_otg            vfat    /dev/block/sde1         /dev/block/sde      flags=display="USB-OTG";storage;wipeingui;removable

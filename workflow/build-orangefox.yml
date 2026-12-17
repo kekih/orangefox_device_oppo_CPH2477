@@ -1,0 +1,102 @@
+name: Build OrangeFox R12.1 (Oppo A17 / CPH2477)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build OrangeFox fox_12.1 for CPH2477
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout Device Tree
+        uses: actions/checkout@v4
+
+      - name: Free Disk Space on Runner
+        run: |
+          echo "=== Disk before cleanup ==="
+          df -h
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost /usr/local/share/chromium /opt/hostedtoolcache/CodeQL /usr/share/swift || true
+          sudo docker system prune -af 2>/dev/null || true
+          sudo apt-get clean
+          echo "=== Disk after cleanup ==="
+          df -h
+
+      - name: Install Build Dependencies & repo
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            aria2 bc bison build-essential cpio curl flex g++-multilib gcc-multilib \
+            git git-lfs gnupg gperf imagemagick lib32readline-dev lib32z1-dev \
+            libelf-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev \
+            libssl-dev libxml2 libxml2-utils lzop openjdk-11-jdk pngcrush \
+            python3 python-is-python3 rsync schedtool squashfs-tools xsltproc zip zlib1g-dev
+          sudo curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
+          sudo chmod a+rx /usr/local/bin/repo
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --global color.ui false
+
+      - name: Sync OrangeFox fox_12.1 Sources
+        run: |
+          WORK=/home/runner/fox_build
+          mkdir -p "$WORK"
+          git clone --depth=1 https://gitlab.com/OrangeFox/sync.git "$WORK/sync"
+          cd "$WORK/sync"
+          ./orangefox_sync.sh --branch 12.1 --path "$WORK/fox_12.1"
+          echo "=== Disk after sync ==="
+          df -h
+          # Free .repo object stores before compiling so mka has maximum space
+          rm -rf "$WORK/fox_12.1/.repo/projects" "$WORK/fox_12.1/.repo/project-objects"
+          echo "=== Disk after .repo prune ==="
+          df -h
+
+      - name: Copy Device Tree & Build bootimage
+        run: |
+          WORK=/home/runner/fox_build
+          FOX="$WORK/fox_12.1"
+          mkdir -p "$FOX/device/oppo/CPH2477"
+          cp -a "$GITHUB_WORKSPACE"/. "$FOX/device/oppo/CPH2477/"
+          rm -rf "$FOX/device/oppo/CPH2477/.git" "$FOX/device/oppo/CPH2477/.github"
+
+          cd "$FOX"
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export USE_CCACHE=0
+          export FOX_BUILD_DEVICE=CPH2477
+          export OF_AB_DEVICE=1
+          export FOX_AB_DEVICE=1
+          export OF_VIRTUAL_AB_DEVICE=1
+          export FOX_VARIANT=A12_1
+
+          source build/envsetup.sh
+          lunch twrp_CPH2477-eng
+          mka adbd bootimage -j$(nproc)
+
+          echo "=== Build outputs ==="
+          OUT_DIR="$FOX/out/target/product/CPH2477"
+          ls -lh "$OUT_DIR"/*.img "$OUT_DIR"/*.zip 2>/dev/null || true
+
+          mkdir -p "$GITHUB_WORKSPACE/release_out"
+          cp -v "$OUT_DIR"/boot.img "$GITHUB_WORKSPACE/release_out/OrangeFox-CPH2477-boot.img"
+          cp -v "$OUT_DIR"/OrangeFox-*.zip "$GITHUB_WORKSPACE/release_out/" 2>/dev/null || true
+          cp -v "$OUT_DIR"/recovery.img "$GITHUB_WORKSPACE/release_out/OrangeFox-CPH2477-recovery.img" 2>/dev/null || true
+          (cd "$GITHUB_WORKSPACE/release_out" && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrangeFox-CPH2477-fox_12.1
+          path: release_out/*
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" release_out/* \
+            --repo "${{ github.repository }}" \
+            --title "OrangeFox R12.1 Unofficial - Oppo A17 (CPH2477) #$GITHUB_RUN_NUMBER" \
+            --notes "Cloud build of OrangeFox fox_12.1 for Oppo A17 (CPH2477 / MT6765G, Recovery-as-Boot A/B) with prebuilt kernel 4.19.191+ (#10, touchscreen & backlight wake fixes). Untested first build: test via \`fastboot boot\` or inactive slot first!"
