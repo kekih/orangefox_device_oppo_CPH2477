@@ -49,7 +49,6 @@ jobs:
           ./orangefox_sync.sh --branch 12.1 --path "$WORK/fox_12.1"
           echo "=== Disk after sync ==="
           df -h
-          # Free .repo object stores before compiling so mka has maximum space
           rm -rf "$WORK/fox_12.1/.repo/projects" "$WORK/fox_12.1/.repo/project-objects"
           echo "=== Disk after .repo prune ==="
           df -h
@@ -60,7 +59,7 @@ jobs:
           FOX="$WORK/fox_12.1"
           mkdir -p "$FOX/device/oppo/CPH2477"
           cp -a "$GITHUB_WORKSPACE"/. "$FOX/device/oppo/CPH2477/"
-          rm -rf "$FOX/device/oppo/CPH2477/.git" "$FOX/device/oppo/CPH2477/.github"
+          rm -rf "$FOX/device/oppo/CPH2477/.git" "$FOX/device/oppo/CPH2477/.github" "$FOX/device/oppo/CPH2477/workflow"
 
           cd "$FOX"
           export ALLOW_MISSING_DEPENDENCIES=true
@@ -71,8 +70,17 @@ jobs:
           export OF_VIRTUAL_AB_DEVICE=1
           export FOX_VARIANT=A12_1
 
+          echo "=== envsetup ==="
+          set +e
           source build/envsetup.sh
+          echo "envsetup rc=$?"
           lunch twrp_CPH2477-eng
+          LUNCH_RC=$?
+          echo "lunch rc=$LUNCH_RC"
+          set -e
+          [ "$LUNCH_RC" -eq 0 ]
+
+          echo "=== Start mka adbd bootimage ==="
           mka adbd bootimage -j$(nproc)
 
           echo "=== Build outputs ==="
@@ -84,6 +92,8 @@ jobs:
           cp -v "$OUT_DIR"/OrangeFox-*.zip "$GITHUB_WORKSPACE/release_out/" 2>/dev/null || true
           cp -v "$OUT_DIR"/recovery.img "$GITHUB_WORKSPACE/release_out/OrangeFox-CPH2477-recovery.img" 2>/dev/null || true
           (cd "$GITHUB_WORKSPACE/release_out" && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          echo "=== Disk after build ==="
+          df -h
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
