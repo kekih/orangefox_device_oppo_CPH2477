@@ -6,8 +6,10 @@ PRODUCT_USE_DYNAMIC_PARTITIONS := true
 # Update engine & boot control tools for recovery
 PRODUCT_PACKAGES += \
 	update_engine_sideload \
-	android.hardware.boot@1.0-impl \
-	android.hardware.boot@1.0-service
+	android.hardware.boot@1.2-impl \
+	android.hardware.boot@1.2-impl.recovery \
+	android.hardware.boot@1.2-service \
+	bootctrl
 
 # Recovery fstab & twrp.flags & init.rc
 PRODUCT_COPY_FILES += \
