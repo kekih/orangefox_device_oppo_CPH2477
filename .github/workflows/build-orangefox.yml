@@ -84,6 +84,7 @@ jobs:
 
           echo "=== Build outputs ==="
           OUT_DIR="$FOX/out/target/product/CPH2477"
+          ls -lh "$OUT_DIR"/recovery/root/system/bin/fastbootd "$OUT_DIR"/recovery/root/system/bin/bootctl 2>/dev/null || true
           ls -lh "$OUT_DIR"/*.img "$OUT_DIR"/*.zip 2>/dev/null || true
 
           mkdir -p "$GITHUB_WORKSPACE/release_out"
